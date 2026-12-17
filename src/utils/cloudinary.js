@@ -23,16 +23,14 @@ const uploadOnCloudinary=async (localFilePath)=>{
         )
         //file successfully uploaded !
         console.log("File uploaded : ",uploadResult.secure_url);
+        fs.unlinkSync(localFilePath);
         return uploadResult;
 
     }catch(error){
+        fs.unlinkSync(localFilePath);
         console.log("Cloudinary upload error : ",error);
-        await fs.promises.unlink(localFilePath).catch(() => {});
         return null;
-     }//finally{
-    //     // Delete temporary file whether upload succeeds or fails
-    //     await fs.promises.unlink(localFilePath).catch(() => {});
-    // }
+     }
 }
 
 export {uploadOnCloudinary}

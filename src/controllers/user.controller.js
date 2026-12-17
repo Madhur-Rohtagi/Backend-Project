@@ -25,18 +25,19 @@ const registerUser = asyncHandler(async(req,res)=>{
         throw new ApiError(400,"all fields are required")
     }
 
-    const existingUser=User.findOne({
+    const existingUser=await User.findOne({
         $or:[{username},{email}]
     })
 
     if(existingUser){
+        console.log(existingUser);
         throw new ApiError(409,"User already exists with same username or email")
     }
 
-    console.log('\n-----------------------------------\n',req.files,'\n-----------------------------------\n')
+    //console.log('\n-----------------------------------\n',req.files,'\n-----------------------------------\n')
 
-    const avatarLocalPath=req.files?.avatar[0]?.path;
-    const coverImageLocalPath=req.files?.coverimage[0]?.path;
+    const avatarLocalPath=req.files?.avatar?.[0]?.path;
+    const coverImageLocalPath=req.files?.coverimage?.[0]?.path;
 
     if(!avatarLocalPath){
         throw new ApiError(400,"Avatar file is required")
@@ -49,7 +50,7 @@ const registerUser = asyncHandler(async(req,res)=>{
         throw new ApiError(500,"Avatar file can not be uploaded")
     }
 
-    const user=User.create({
+    const user=await User.create({
         fullname,
         avatar:avatar.secure_url,
         coverimage:coverimage?.secure_url||"",
