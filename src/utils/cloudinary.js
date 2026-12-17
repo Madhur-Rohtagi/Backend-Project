@@ -27,11 +27,12 @@ const uploadOnCloudinary=async (localFilePath)=>{
 
     }catch(error){
         console.log("Cloudinary upload error : ",error);
-        return null;
-    }finally{
-        // Delete temporary file whether upload succeeds or fails
         await fs.promises.unlink(localFilePath).catch(() => {});
-    }
+        return null;
+     }//finally{
+    //     // Delete temporary file whether upload succeeds or fails
+    //     await fs.promises.unlink(localFilePath).catch(() => {});
+    // }
 }
 
 export {uploadOnCloudinary}
