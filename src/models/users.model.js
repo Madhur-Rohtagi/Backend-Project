@@ -6,10 +6,9 @@ const userSchema= new Schema({
     username:{
         type:String,
         required:true,
-        unique:true,
+        unique:true, //index: true is unnecessary for username when unique: true already creates a unique index.
         lowercase:true,
-        trim:true,
-        index:true
+        trim:true
     },
     email:{
         type:String,
@@ -17,6 +16,7 @@ const userSchema= new Schema({
         unique:true,
         lowercase:true,
         trim:true,
+        match: [/^\S+@\S+\.\S+$/, "Invalid email"]
     },
     fullname:{
         type:String,
@@ -49,11 +49,10 @@ const userSchema= new Schema({
 
 //mongoose middleware hook for password encryption before saving user
 userSchema.pre("save",
-    async function(next) // kyunki yhan reference pta hona chiye joki normal function ko object se this pointer m milta h but not arrow function
+    async function() // kyunki yhan reference pta hona chiye joki normal function ko object se this pointer m milta h but not arrow function
 {
     if(!this.isModified("password")) return; //to hash password only when password changed or created
     this.password=await bcrypt.hash(this.password,10);
-    next();
 })
 
 //mongoose custom methods
@@ -75,7 +74,7 @@ userSchema.methods.generateAccessToken=function(){
         }
     )
 }
-userSchema.methods.generateRefreshToken=async function(){
+userSchema.methods.generateRefreshToken= function(){
     return jwt.sign(
         {   //payload
             _id:this._id,
