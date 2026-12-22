@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
-import { ApiError } from "../utils/ApiErrors";
-import { asyncHandler } from "../utils/asyncHandler";
-import { User } from "../models/users.model";
+import { ApiError } from "../utils/ApiErrors.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { User } from "../models/users.model.js";
 
 export const verifyJWT= asyncHandler(async(req,res,next)=>{
     try {

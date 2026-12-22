@@ -3,20 +3,39 @@ import {ApiError} from "../utils/ApiErrors.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {uploadOnCloudinary} from "../utils/cloudinary.js"
 import {User} from "../models/users.model.js"
+import jwt  from "jsonwebtoken"
 
-const generateAccessAndRefreshTokens=async(userId)=>{
-    try{
-        const user= await User.findById(userId);
-        const accessToken=user.generateAccessToken()
-        const refreshToken=user.generateRefreshToken()
-        user.refreshToken=refreshToken;
-        await user.save({validateBeforeSave:false})
 
-        return {accessToken,refreshToken}
+const generateAccessAndRefreshTokens = async(userId) => {
+    try {
+        const user = await User.findById(userId);
+
+        if (!user) {
+            throw new Error("User not found in database");
+        }
+
+        const accessToken = user.generateAccessToken();
+
+        const refreshToken = user.generateRefreshToken();
+
+        user.refreshToken = refreshToken;
+
+        await user.save({ validateBeforeSave: false });
+
+        return { accessToken, refreshToken };
+
+    } catch(err) {
+        console.error("ORIGINAL TOKEN ERROR:", err);
+        throw new ApiError(
+            500,
+            "Something went wrong while generating refresh and access tokens"
+        );
     }
-    catch(err){
-        throw new ApiError(500,"Something went wrong while generating refresh and access tokens")
-    }
+};
+
+const options ={
+    httpOnly:true,
+    secure: true
 }
 
 const registerUser = asyncHandler(async(req,res)=>{
@@ -128,11 +147,6 @@ if(!password){
         "-password -refreshToken"
     )
 
-    const options ={
-        httpOnly:true,
-        secure: true
-    }
-
     return res
     .status(200)
     .cookie("accessToken",accessToken,options)
@@ -152,19 +166,11 @@ const logoutUser=asyncHandler(async(req,res)=>{
     await User.findByIdAndUpdate(
         req.user._id,
         {
-            $set:{
-                refreshToken:undefined
+            $unset:{
+                refreshToken:1
             }
-        },
-        {
-            new: true
         }
     )
-
-    const options ={
-        httpOnly:true,
-        secure: true
-    }
 
     return res.status(200).
     clearCookie("accessToken",options).
@@ -176,8 +182,43 @@ const logoutUser=asyncHandler(async(req,res)=>{
 
 })
 
+const refreshAccessToken= asyncHandler(async(req,res)=>{
+    const incomingRefreshToken= req.cookies?.refreshToken||req.body.refreshToken;
+    if(!incomingRefreshToken){
+        throw new ApiError(401,"Unauthorized access");
+    }
+    const decodedToken=jwt.verify(incomingRefreshToken,process.env.REFRESH_TOKEN_SECRET);
+
+    const userId=decodedToken?._id;
+
+    if(!userId){
+        throw new ApiError(404,"User not found , Invalid refresh Token !");
+    }
+
+    const user= await User.findById(userId);
+
+    if(incomingRefreshToken!==user?.refreshToken){
+        throw new ApiError(401,"Invalid refresh Token !");
+    }
+
+    const {
+        accessToken,
+        refreshToken: newRefreshToken
+    }= await generateAccessAndRefreshTokens(user._id);
+
+    return res
+    .status(200)
+    .cookie("accessToken",accessToken,options)
+    .cookie("refreshToken",newRefreshToken,options)
+    .json(
+        new ApiResponse(200,{accessToken,refreshToken:newRefreshToken},"Access token refreshed !")
+    )
+});
+
+
 export {
     registerUser,
     loginUser,
-    logoutUser
+    logoutUser,
+    refreshAccessToken
 }
