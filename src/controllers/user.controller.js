@@ -1,7 +1,7 @@
 import {asyncHandler} from "../utils/asyncHandler.js"
 import {ApiError} from "../utils/ApiErrors.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
-import {uploadOnCloudinary} from "../utils/cloudinary.js"
+import {deleteFromCloudinary, uploadOnCloudinary} from "../utils/cloudinary.js"
 import {User} from "../models/users.model.js"
 import jwt  from "jsonwebtoken"
 
@@ -275,6 +275,7 @@ const updateUserAvatar=asyncHandler(async(req, res)=>{
         throw new ApiError(500, "Error while uploading avatar!");
     }
 
+   const oldAvatarUrl= req.user?.avatar;
    const user = await User.findByIdAndUpdate(
         req.user?._id,
         {
@@ -286,6 +287,10 @@ const updateUserAvatar=asyncHandler(async(req, res)=>{
             new: true
         }
     ).select("-password -refreshToken");
+
+    const oldAvatarPublicId=oldAvatarUrl?.split('/upload/')[1]?.replace(/^v\d+\//,"")?.replace(/\.[^/.]+$/,"")  //extracting the public_id of image
+
+    if (oldAvatarPublicId) await deleteFromCloudinary(oldAvatarPublicId);
 
     return res
     .status(200)
@@ -312,6 +317,8 @@ const updateUserCover=asyncHandler(async(req, res)=>{
         throw new ApiError(500, "Error while uploading Cover!");
     }
 
+   const oldCoverImageUrl=req.user?.coverimage;
+
    const user = await User.findByIdAndUpdate(
         req.user?._id,
         {
@@ -324,6 +331,11 @@ const updateUserCover=asyncHandler(async(req, res)=>{
         }
     ).select("-password -refreshToken");
 
+    const coverImagePublicId=oldCoverImageUrl?.split('/upload/')[1].replace(/^v\d+\//,"").replace(/\.[^./]+$/,"")
+    //it can be possible ki phle cover image ho hi na
+    if(coverImagePublicId){
+        await deleteFromCloudinary(coverImagePublicId);
+    }
     return res
     .status(200)
     .json(
@@ -336,6 +348,74 @@ const updateUserCover=asyncHandler(async(req, res)=>{
 
 });
 
+
+const getUserChannelProfile= asyncHandler(async(req,res)=>{
+    const {username}=req.params;
+    if(!username?.trim()){
+        throw new ApiError(400,"Username is missing")
+    }
+
+    const channel= await User.aggregate([
+        {
+            $match:{username:username?.trim().toLowerCase()}
+        },
+        {
+            $lookup:{
+                from:"subscriptions",
+                localField:"_id",
+                foreignField:"channel",
+                as:"subscribers"
+            }
+        },
+        {
+            $lookup:{
+                from:"subscriptions",
+                localField:"_id",
+                foreignField:"subscriber",
+                as:"subscribedTo"
+            }
+        },
+        {
+            $addFields:{
+                subscribersCount:{
+                    $size:"$subscribers"
+                },
+                subscribedChannelCount:{
+                    $size:"$subscribedTo"
+                },
+                isSubscribed:{
+                    $in:[
+                        req.user?._id,
+                        "$subscribers.subscriber"
+                    ]
+                }
+            }
+        },
+        {
+            $project:{
+                fullname:1,
+                username:1,
+                email:1,
+                subscribersCount:1,
+                subscribedChannelCount:1,
+                isSubscribed:1,
+                avatar:1,
+                coverimage:1
+            }
+        }
+    ])
+
+    if(!channel?.length){
+        throw new ApiError(404,"Channel Not found")
+    }
+
+    return res
+    .status(200)
+    .json(
+        new ApiResponse(200,channel[0],"User channelfetched successfully")
+    )
+});
+
 export {
     registerUser,
     loginUser,
@@ -345,5 +425,6 @@ export {
     getCurrentUser,
     updateAccountDetails,
     updateUserAvatar,
-    updateUserCover
+    updateUserCover,
+    getUserChannelProfile
 }

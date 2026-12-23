@@ -1,5 +1,7 @@
 import {v2 as cloudinary} from "cloudinary"
 import fs from "fs"
+import { asyncHandler } from "./asyncHandler";
+import { ApiError } from "./ApiErrors";
 
 
 // Configuration
@@ -33,5 +35,29 @@ const uploadOnCloudinary=async (localFilePath)=>{
      }
 }
 
-export {uploadOnCloudinary}
+const deleteFromCloudinary=async (publicId)=>{
+    try {
+        if(!publicId){
+            throw new ApiError(400,"Public Id not provided")
+        }
+
+        const result = await cloudinary.uploader.destroy(publicId,{resource_type:"image"})
+        if(result.result !== "ok"){
+            throw new ApiError(500,"Image deletion failed !")
+        }
+
+        console.log("Image deleted successfully ");
+        return result;
+
+    } catch (error) {
+        console.log("ERROR : ",error);
+        throw error;
+    }
+}
+
+export 
+{
+    uploadOnCloudinary,
+    deleteFromCloudinary
+}
 
