@@ -38,6 +38,6 @@ const videoSchema= new Schema({
 {timestamps:true})
 
 //mongoose middleware hook
-videoSchema.plugin(mongooseAggregatePaginate) //to write aggregate queries
+videoSchema.plugin(mongooseAggregatePaginate) //for pagination
 
 export const Video=mongoose.model("Video",videoSchema)
