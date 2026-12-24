@@ -1,7 +1,6 @@
 import {v2 as cloudinary} from "cloudinary"
 import fs from "fs"
-import { asyncHandler } from "./asyncHandler";
-import { ApiError } from "./ApiErrors";
+import { ApiError } from "./ApiErrors.js";
 
 
 // Configuration

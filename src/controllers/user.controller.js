@@ -168,7 +168,7 @@ const logoutUser=asyncHandler(async(req,res)=>{
         req.user._id,
         {
             $unset:{
-                refreshToken:1
+                refreshToken:1 //removes field from doc
             }
         }
     )
@@ -332,7 +332,7 @@ const updateUserCover=asyncHandler(async(req, res)=>{
         }
     ).select("-password -refreshToken");
 
-    const coverImagePublicId=oldCoverImageUrl?.split('/upload/')[1].replace(/^v\d+\//,"").replace(/\.[^./]+$/,"")
+    const coverImagePublicId=oldCoverImageUrl?.split('/upload/')[1]?.replace(/^v\d+\//,"")?.replace(/\.[^./]+$/,"")
     //it can be possible ki phle cover image ho hi na
     if(coverImagePublicId){
         await deleteFromCloudinary(coverImagePublicId);
@@ -348,7 +348,6 @@ const updateUserCover=asyncHandler(async(req, res)=>{
     )
 
 });
-
 
 const getUserChannelProfile= asyncHandler(async(req,res)=>{
     const {username}=req.params;
@@ -450,7 +449,7 @@ const getWatchHistory= asyncHandler(async(req,res)=>{
                     },
                     {
                         // to get object not array directly (for frontend dev)
-                        addFields:{
+                        $addFields:{
                             owner:{
                                 $first:"$owner"
                             }
@@ -461,6 +460,10 @@ const getWatchHistory= asyncHandler(async(req,res)=>{
         }
     ])
 
+    if (!user.length) {
+        throw new ApiError(404, "User not found");
+    }
+        
     return res.status(200)
     .json(
         new ApiResponse(200,user[0].watchHistory,"Watch History fetched successfully")
