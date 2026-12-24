@@ -18,7 +18,10 @@ app.use(cookieParser())
 
 //route import
 import userRoute from './routes/user.routes.js'
+import { errorHandler } from "./middlewares/errorHandler.middleware.js";
 //route decleration
 app.use('/api/v1/users',userRoute);
+//central error handler
+app.use(errorHandler)
 
 export { app }
